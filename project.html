@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Quiz App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* Container */
+.quiz-container {
+    width: 90%;
+    max-width: 600px;
+    background: #fff;
+    border-radius: 20px;
+    padding: 25px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    animation: fadeIn 0.6s ease-in-out;
+}
+
+/* Header */
+.quiz-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.quiz-title {
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.timer {
+    background: #ff4757;
+    color: white;
+    padding: 8px 15px;
+    border-radius: 20px;
+    font-weight: bold;
+}
+
+/* Progress bar */
+.progress {
+    width: 100%;
+    height: 10px;
+    background: #eee;
+    border-radius: 10px;
+    margin: 15px 0;
+}
+
+.progress-bar {
+    height: 100%;
+    width: 40%;
+    background: linear-gradient(90deg, #00c6ff, #0072ff);
+    border-radius: 10px;
+    transition: width 0.4s;
+}
+
+/* Question */
+.question {
+    font-size: 20px;
+    margin-bottom: 20px;
+}
+
+/* Options */
+.option {
+    background: #f1f3f6;
+    padding: 12px;
+    margin: 10px 0;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.option:hover {
+    background: #dfe6e9;
+}
+
+.option.selected {
+    background: #0072ff;
+    color: white;
+}
+
+/* Button */
+.btn {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    background: linear-gradient(90deg, #00c6ff, #0072ff);
+    color: white;
+    font-size: 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    margin-top: 15px;
+    transition: 0.3s;
+}
+
+.btn:hover {
+    transform: scale(1.05);
+}
+
+/* Result */
+.result {
+    text-align: center;
+    font-size: 22px;
+    font-weight: bold;
+    display: none;
+}
+
+/* Animation */
+@keyframes fadeIn {
+    from {opacity: 0; transform: translateY(20px);}
+    to {opacity: 1; transform: translateY(0);}
+}
+</style>
+</head>
+
+<body>
+
+<div class="quiz-container">
+
+    <div class="quiz-header">
+        <div class="quiz-title">Quiz App</div>
+        <div class="timer" id="timer">10s</div>
+    </div>
+
+    <div class="progress">
+        <div class="progress-bar" id="progress"></div>
+    </div>
+
+    <div id="quiz">
+        <div class="question" id="question">Loading...</div>
+        <div id="options"></div>
+        <button class="btn" onclick="nextQuestion()">Next</button>
+    </div>
+
+    <div class="result" id="result"></div>
+
+</div>
+
+<script>
+let questions = [];
+
+fetch("https://quiz-app-arpit-cxhjbma6enghh3g9.centralindia-01.azurewebsites.net/questions")
+    .then(res => res.json())
+    .then(data => {
+        questions = data.map(q => ({
+            question: q.question,
+            options: [q.option1, q.option2, q.option3, q.option4],
+            answer: q.correctAnswer - 1
+        }));
+        loadQuestion();
+    })
+    .catch(err => {
+        console.error(err);
+        alert("Failed to load questions");
+    });
+let current = 0;
+let score = 0;
+let selected = null;
+let time = 10;
+let timerInterval;
+
+/* Load Question */
+function loadQuestion() {
+    selected = null;
+    document.getElementById("question").innerText = questions[current].question;
+
+    const optionsDiv = document.getElementById("options");
+    optionsDiv.innerHTML = "";
+
+    questions[current].options.forEach((opt, i) => {
+        const div = document.createElement("div");
+        div.classList.add("option");
+        div.innerText = opt;
+        div.onclick = () => selectOption(div, i);
+        optionsDiv.appendChild(div);
+    });
+
+    updateProgress();
+    startTimer();
+}
+
+/* Select Option */
+function selectOption(el, index) {
+    document.querySelectorAll(".option").forEach(o => o.classList.remove("selected"));
+    el.classList.add("selected");
+    selected = index;
+}
+
+/* Next Question */
+function nextQuestion() {
+    if (selected === questions[current].answer) {
+        score++;
+    }
+
+    current++;
+    clearInterval(timerInterval);
+
+    if (current < questions.length) {
+        loadQuestion();
+    } else {
+        showResult();
+    }
+}
+
+/* Timer */
+function startTimer() {
+    time = 10;
+    document.getElementById("timer").innerText = time + "s";
+
+    timerInterval = setInterval(() => {
+        time--;
+        document.getElementById("timer").innerText = time + "s";
+
+        if (time === 0) {
+            clearInterval(timerInterval);
+            nextQuestion();
+        }
+    }, 1000);
+}
+
+/* Progress */
+function updateProgress() {
+    let progress = ((current + 1) / questions.length) * 100;
+    document.getElementById("progress").style.width = progress + "%";
+}
+
+/* Result */
+function showResult() {
+    document.getElementById("quiz").style.display = "none";
+    const res = document.getElementById("result");
+    res.style.display = "block";
+    res.innerText = "Your Score: " + score + "/" + questions.length;
+}
+
+/* Start */
+</script>
+
+</body>
+</html>
